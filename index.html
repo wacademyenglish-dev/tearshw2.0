@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WOLFFY HOMEWORK | Can You Feel My Heart</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        spBg: '#121212',
+                        spPanel: '#181818',
+                        spGreen: '#1DB954',
+                        spRed: '#E22134'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { 
+            background-color: #000000; 
+            color: #FFFFFF; 
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Mobile App Container */
+        #app-container {
+            background-color: #121212;
+            box-shadow: 0 0 50px rgba(29, 185, 84, 0.05);
+        }
+
+        /* Option Buttons */
+        .option-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 2px solid #282828;
+            background-color: #181818;
+        }
+        .option-btn:active { transform: scale(0.98); }
+        .option-btn.selected-wrong {
+            border-color: #E22134;
+            background-color: rgba(226, 33, 52, 0.1);
+            color: #E22134;
+            animation: shake 0.4s;
+        }
+        .option-btn.selected-correct {
+            border-color: #1DB954;
+            background-color: rgba(29, 185, 84, 0.1);
+            color: #1DB954;
+        }
+        .option-btn.disabled { opacity: 0.5; pointer-events: none; }
+
+        /* Animations */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        
+        .slide-up-panel {
+            transform: translateY(100%);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1);
+        }
+        .slide-up-panel.show {
+            transform: translateY(0);
+        }
+
+        .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Hide scrollbar */
+        ::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body class="flex justify-center min-h-screen bg-black">
+
+    <!-- Mobile Constraint Container -->
+    <div id="app-container" class="w-full max-w-md min-h-screen flex flex-col relative overflow-hidden">
+        
+        <!-- HEADER (Progress) -->
+        <header class="w-full p-6 pt-8 pb-4 z-20 bg-spBg">
+            <div class="flex justify-between items-center mb-4">
+                <div class="flex items-center gap-2">
+                    <i class="fa-brands fa-spotify text-spGreen text-xl"></i>
+                    <span class="font-bold tracking-tight text-sm uppercase">Wolffy Homework</span>
+                </div>
+                <div class="text-sm font-bold text-spSubtext">
+                    <span id="current-q">1</span> / <span id="total-q">7</span>
+                </div>
+            </div>
+            <!-- Progress Bar -->
+            <div class="w-full h-1.5 bg-[#282828] rounded-full overflow-hidden">
+                <div id="progress-bar" class="h-full bg-spGreen transition-all duration-300 rounded-full" style="width: 14%;"></div>
+            </div>
+        </header>
+
+        <!-- MAIN CONTENT (Questions) -->
+        <main id="quiz-area" class="flex-grow flex flex-col justify-center p-6 pb-32 z-10 fade-in">
+            <!-- Rendered by JS -->
+        </main>
+
+        <!-- SUCCESS PANEL (Bottom Fixed) -->
+        <div id="success-panel" class="absolute bottom-0 left-0 w-full bg-[#181818] border-t border-spGreen/30 p-6 z-50 slide-up-panel shadow-[0_-10px_40px_rgba(29,185,84,0.15)]">
+            <div class="flex items-center justify-between mb-6">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-spGreen/20 flex items-center justify-center">
+                        <i class="fa-solid fa-check text-spGreen text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-spGreen text-lg">Perfect!</h3>
+                        <p class="text-xs text-gray-400 font-medium tracking-wide uppercase">Keep it up</p>
+                    </div>
+                </div>
+            </div>
+            <button onclick="nextQuestion()" class="w-full bg-spGreen text-black font-bold text-lg py-4 rounded-full active:scale-95 transition-transform shadow-[0_0_15px_rgba(29,185,84,0.4)]">
+                Next Track
+            </button>
+        </div>
+
+    </div>
+
+    <!-- ENGINE LOGIC -->
+    <script>
+        // 1. HOMEWORK DATA
+        const questions = [
+            {
+                type: "vocab",
+                icon: "👂",
+                question: "I love this song. I _____ the music.",
+                options: ["can hear", "can see"],
+                correct: 0
+            },
+            {
+                type: "grammar",
+                icon: "❓",
+                question: "_____ feel my heart?",
+                options: ["You can", "Can you"],
+                correct: 1
+            },
+            {
+                type: "vocab",
+                icon: "💔",
+                question: "Oh no! My phone is _____.",
+                options: ["fixed", "broken"],
+                correct: 1
+            },
+            {
+                type: "grammar",
+                icon: "✅",
+                question: "Yes! You _____ fix the broken.",
+                options: ["can", "cans"],
+                correct: 0
+            },
+            {
+                type: "vocab",
+                icon: "🌑",
+                question: "I can't see anything. It is very _____.",
+                options: ["dark", "silence"],
+                correct: 0
+            },
+            {
+                type: "grammar",
+                icon: "🚫",
+                question: "The music stopped. I _____ hear you.",
+                options: ["can't", "don't can"],
+                correct: 0
+            },
+            {
+                type: "context",
+                icon: "🎸",
+                question: "\"Can you sing?\"<br><br>\"Yes, I _____!\"",
+                options: ["do", "can"],
+                correct: 1
+            },
+            {
+                type: "vocab",
+                icon: "🤫",
+                question: "Shhh! Can you hear the _____?",
+                options: ["silence", "dark"],
+                correct: 0
+            },
+            {
+                type: "grammar",
+                icon: "🛠️",
+                question: "I _____ fix the broken. I don't know how.",
+                options: ["am not", "can't"],
+                correct: 1
+            },
+            {
+                type: "grammar",
+                icon: "👀",
+                question: "_____ you see the dark?",
+                options: ["Can", "Are"],
+                correct: 0
+            },
+            {
+                type: "vocab",
+                icon: "❤️",
+                question: "Can you feel my _____?",
+                options: ["heart", "hear"],
+                correct: 0
+            },
+            {
+                type: "context",
+                icon: "🗣️",
+                question: "\"Can she sing?\"<br><br>\"No, she _____.\"",
+                options: ["isn't", "can't"],
+                correct: 1
+            },
+            {
+                type: "vocab",
+                icon: "👁️",
+                question: "I can't _____ anything in the dark.",
+                options: ["see", "fix"],
+                correct: 0
+            },
+            {
+                type: "grammar",
+                icon: "🙏",
+                question: "_____ help me, please?",
+                options: ["Can you", "You can"],
+                correct: 0
+            },
+            {
+                type: "context",
+                icon: "🎶",
+                question: "\"_____ you hear the music?\"<br><br>\"Yes, I can!\"",
+                options: ["Do", "Can"],
+                correct: 1
+            }
+        ];
+
+        // 2. STATE
+        let state = {
+            current: 0,
+            score: 0, // First-try score
+            firstTry: true,
+            isLocked: false
+        };
+
+        // 3. CORE FUNCTIONS
+        function init() {
+            document.querySelector('header').style.display = 'none';
+            renderCover();
+        }
+
+        function renderCover() {
+            const area = document.getElementById('quiz-area');
+            area.innerHTML = `
+                <div class="fade-in flex flex-col items-center justify-center h-full text-center mt-8">
+                    <div class="w-56 h-56 rounded-full overflow-hidden shadow-[0_0_50px_rgba(29,185,84,0.2)] mb-8 border-4 border-[#282828]">
+                        <img src="https://images.unsplash.com/photo-1619983081563-430f63602796?auto=format&fit=crop&q=80&w=400" alt="Album Cover" class="w-full h-full object-cover">
+                    </div>
+                    <h1 class="text-4xl font-black text-white mb-2 tracking-tight leading-tight">Can You Feel My Heart</h1>
+                    <p class="text-spSubtext font-medium mb-12">Bring Me The Horizon • A1</p>
+                    
+                    <div class="bg-white/5 border border-white/10 px-6 py-4 rounded-xl flex items-center gap-4 mb-10 w-full text-left">
+                        <i class="fa-solid fa-list-check text-spGreen text-xl"></i>
+                        <p class="text-sm text-white/80 font-medium">Get ready! You have <strong class="text-white">${questions.length} tracks</strong> to complete in this homework.</p>
+                    </div>
+
+                    <button onclick="startQuiz()" class="w-full bg-spGreen text-black font-bold text-lg py-4 rounded-full active:scale-95 transition-transform shadow-[0_0_15px_rgba(29,185,84,0.4)]">
+                        Start Homework
+                    </button>
+                </div>
+            `;
+        }
+
+        function startQuiz() {
+            document.querySelector('header').style.display = 'block';
+            document.getElementById('total-q').innerText = questions.length;
+            renderQuestion();
+        }
+
+        function updateProgress() {
+            const percent = ((state.current) / questions.length) * 100;
+            document.getElementById('progress-bar').style.width = `${percent}%`;
+            document.getElementById('current-q').innerText = state.current + 1;
+        }
+
+        function renderQuestion() {
+            // Check if end
+            if (state.current >= questions.length) {
+                renderEndScreen();
+                return;
+            }
+
+            state.firstTry = true;
+            state.isLocked = false;
+            document.getElementById('success-panel').classList.remove('show');
+            updateProgress();
+
+            const q = questions[state.current];
+            const area = document.getElementById('quiz-area');
+            
+            // Generate Options HTML
+            let optionsHtml = '';
+            q.options.forEach((opt, index) => {
+                optionsHtml += `
+                    <button onclick="checkAnswer(${index}, this)" class="option-btn w-full p-5 rounded-2xl text-left text-lg font-medium flex justify-between items-center mb-4">
+                        <span>${opt}</span>
+                        <i class="fa-solid fa-circle text-[#282828] text-sm indicator-icon"></i>
+                    </button>
+                `;
+            });
+
+            area.innerHTML = `
+                <div class="fade-in">
+                    <div class="w-16 h-16 bg-[#181818] rounded-2xl flex items-center justify-center text-3xl mb-8 border border-white/5 shadow-lg">
+                        ${q.icon}
+                    </div>
+                    <h2 class="text-3xl font-black text-white mb-10 leading-tight tracking-tight">${q.question}</h2>
+                    <div id="options-container">
+                        ${optionsHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        function checkAnswer(index, btnEl) {
+            if (state.isLocked) return;
+
+            const q = questions[state.current];
+            const isCorrect = (index === q.correct);
+            const indicator = btnEl.querySelector('.indicator-icon');
+
+            if (isCorrect) {
+                // Success
+                state.isLocked = true;
+                btnEl.classList.add('selected-correct');
+                indicator.classList.remove('fa-circle', 'text-[#282828]');
+                indicator.classList.add('fa-check-circle', 'text-spGreen');
+                
+                if (state.firstTry) {
+                    state.score++;
+                }
+
+                // Disable other buttons
+                const allBtns = document.querySelectorAll('.option-btn');
+                allBtns.forEach(b => {
+                    if (b !== btnEl) b.classList.add('disabled');
+                });
+
+                // Show Success Panel
+                document.getElementById('success-panel').classList.add('show');
+                
+                // Play subtle success haptic if mobile
+                if (navigator.vibrate) navigator.vibrate(50);
+
+            } else {
+                // Wrong
+                state.firstTry = false;
+                btnEl.classList.add('selected-wrong');
+                indicator.classList.remove('fa-circle', 'text-[#282828]');
+                indicator.classList.add('fa-times-circle', 'text-spRed');
+                
+                if (navigator.vibrate) navigator.vibrate([50, 50, 50]);
+
+                // Reset button after shake so user can try again
+                setTimeout(() => {
+                    btnEl.classList.remove('selected-wrong');
+                    indicator.classList.remove('fa-times-circle', 'text-spRed');
+                    indicator.classList.add('fa-circle', 'text-[#282828]');
+                }, 800);
+            }
+        }
+
+        function nextQuestion() {
+            state.current++;
+            renderQuestion();
+        }
+
+        function renderEndScreen() {
+            const area = document.getElementById('quiz-area');
+            const percent = Math.round((state.score / questions.length) * 100);
+            
+            // Hide Header progress
+            document.querySelector('header').style.display = 'none';
+            document.getElementById('success-panel').classList.remove('show');
+
+            let message = "Good effort!";
+            let icon = "fa-star text-yellow-500";
+            if (percent === 100) {
+                message = "Flawless!";
+                icon = "fa-trophy text-yellow-400 drop-shadow-[0_0_15px_rgba(250,204,21,0.5)]";
+            } else if (percent >= 80) {
+                message = "Great Job!";
+            }
+
+            area.innerHTML = `
+                <div class="fade-in flex flex-col items-center text-center justify-center h-full pt-10">
+                    <div class="w-32 h-32 bg-[#181818] rounded-full flex items-center justify-center text-6xl mb-6 shadow-2xl border border-white/5">
+                        <i class="fa-solid ${icon}"></i>
+                    </div>
+                    
+                    <h1 class="text-4xl font-black mb-2">${message}</h1>
+                    <p class="text-spSubtext mb-10">You finished the homework track.</p>
+                    
+                    <div class="bg-[#181818] border border-white/10 p-8 rounded-3xl w-full max-w-sm shadow-[0_20px_50px_rgba(0,0,0,0.5)]">
+                        <p class="text-xs uppercase tracking-widest text-spSubtext font-bold mb-2">First Try Score</p>
+                        <div class="text-6xl font-black text-spGreen mb-2">${percent}%</div>
+                        <p class="text-white font-medium">${state.score} out of ${questions.length} correct</p>
+                    </div>
+
+                    <div class="mt-8 bg-white/5 border border-white/10 px-6 py-4 rounded-xl flex items-center gap-4 w-full">
+                        <i class="fa-solid fa-camera text-spSubtext text-xl"></i>
+                        <p class="text-sm text-left text-white/80 font-medium">Take a screenshot of this screen and send it to your teacher.</p>
+                    </div>
+                    
+                    <a href="https://open.spotify.com/track/0WSa1sucoNRcEeULlZVQXj" target="_blank" class="mt-6 w-full bg-[#282828] border border-white/10 hover:bg-[#333] text-white font-bold text-base py-4 rounded-full active:scale-95 transition-transform flex items-center justify-center gap-3">
+                        <i class="fa-brands fa-spotify text-spGreen text-xl"></i> Listen on Spotify
+                    </a>
+
+                    <button onclick="location.reload()" class="mt-8 mb-10 text-spSubtext hover:text-white font-bold text-sm uppercase tracking-widest">
+                        Restart Track
+                    </button>
+                </div>
+            `;
+        }
+
+        // Start
+        window.onload = init;
+    </script>
+</body>
+</html>
